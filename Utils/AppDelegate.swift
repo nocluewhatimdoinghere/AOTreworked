@@ -12,7 +12,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ aNotification: Notification) {
         // Clean up resources if needed
     }
-    
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        windowManager?.openSettingsWindow()
+        return true
+    }
+
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
         return true
     }
@@ -23,7 +28,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if !accessEnabled {
             let alert = NSAlert()
             alert.messageText = "Accessibility Permissions Required"
-            alert.informativeText = "Please enable Accessibility permissions for AlwaysOnTop in System Settings > Privacy & Security > Accessibility."
+            alert.informativeText = "Please enable Accessibility permissions for \(AppConstants.appName) in System Settings > Privacy & Security > Accessibility."
             alert.alertStyle = .warning
             alert.addButton(withTitle: "OK")
             alert.runModal()

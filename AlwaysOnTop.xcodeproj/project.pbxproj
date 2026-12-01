@@ -20,6 +20,9 @@
 		82B73E952DEAE10500920F32 /* ThemeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73E902DEAE10500920F32 /* ThemeManager.swift */; };
 		82B73E9A2DEAE4F100920F32 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 82B73E992DEAE4F100920F32 /* KeyboardShortcuts */; };
 		82B73E9D2DEAEBDC00920F32 /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = 82B73E9C2DEAEBDC00920F32 /* LaunchAtLogin */; };
+		82B73EA12DEAF10000920F32 /* PinBorderOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73EA02DEAF10000920F32 /* PinBorderOverlay.swift */; };
+		82B73EA32DEAF10000920F32 /* FloatingOverlayManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73EA22DEAF10000920F32 /* FloatingOverlayManager.swift */; };
+		82B73EA52DEAF10000920F32 /* RegionSelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73EA42DEAF10000920F32 /* RegionSelectionOverlay.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,6 +59,9 @@
 		82B73E8F2DEAE10500920F32 /* SettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		82B73E902DEAE10500920F32 /* ThemeManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThemeManager.swift; sourceTree = "<group>"; };
 		82B73E962DEAE1A600920F32 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		82B73EA02DEAF10000920F32 /* PinBorderOverlay.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PinBorderOverlay.swift; sourceTree = "<group>"; };
+		82B73EA22DEAF10000920F32 /* FloatingOverlayManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FloatingOverlayManager.swift; sourceTree = "<group>"; };
+		82B73EA42DEAF10000920F32 /* RegionSelectionOverlay.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RegionSelectionOverlay.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -100,6 +106,9 @@
 			children = (
 				82B73E8F2DEAE10500920F32 /* SettingsView.swift */,
 				82B73E8C2DEAE10500920F32 /* WindowManager.swift */,
+				82B73EA02DEAF10000920F32 /* PinBorderOverlay.swift */,
+				82B73EA22DEAF10000920F32 /* FloatingOverlayManager.swift */,
+				82B73EA42DEAF10000920F32 /* RegionSelectionOverlay.swift */,
 			);
 			path = Main;
 			sourceTree = "<group>";
@@ -307,6 +316,9 @@
 				82B73E932DEAE10500920F32 /* AppDelegate.swift in Sources */,
 				82B73E922DEAE10500920F32 /* Constants.swift in Sources */,
 				82B73E952DEAE10500920F32 /* ThemeManager.swift in Sources */,
+				82B73EA12DEAF10000920F32 /* PinBorderOverlay.swift in Sources */,
+				82B73EA32DEAF10000920F32 /* FloatingOverlayManager.swift in Sources */,
+				82B73EA52DEAF10000920F32 /* RegionSelectionOverlay.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -478,7 +490,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AlwaysOnTop/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = AlwaysOnTop;
+				INFOPLIST_KEY_CFBundleDisplayName = "AlwaysOnTop (reworked)";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -511,7 +523,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AlwaysOnTop/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = AlwaysOnTop;
+				INFOPLIST_KEY_CFBundleDisplayName = "AlwaysOnTop (reworked)";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -3,12 +3,27 @@ import KeyboardShortcuts
 import LaunchAtLogin
 
 struct SettingsView: View {
-    @AppStorage("isAppPersistenceEnabled") private var isAppPersistenceEnabled: Bool = false
+    // Core behavior
+    @AppStorage(AppConstants.isAppPersistenceEnabledKey) private var isAppPersistenceEnabled: Bool = false
+    @AppStorage(AppConstants.showPinBorderKey) private var showPinBorder: Bool = true
+    @AppStorage(AppConstants.hideMenuBarIconKey) private var hideMenuBarIcon: Bool = false
+
+    // Personal preferences
+    @AppStorage(AppConstants.defaultOverlayOpacityKey) private var defaultOverlayOpacity: Double = AppConstants.defaultOverlayOpacityValue
+    @AppStorage(AppConstants.defaultOverlayCornerKey) private var defaultOverlayCorner: String = AppConstants.defaultOverlayCornerValue
+    @AppStorage(AppConstants.overlayFrameRateKey) private var overlayFrameRate: Int = AppConstants.defaultOverlayFrameRateValue
+    @AppStorage(AppConstants.overlayShowsCursorKey) private var overlayShowsCursor: Bool = false
+    @AppStorage(AppConstants.overlayFollowsAllSpacesKey) private var overlayFollowsAllSpaces: Bool = true
+    @AppStorage(AppConstants.pinBorderWidthKey) private var pinBorderWidth: Double = AppConstants.defaultPinBorderWidthValue
+    @AppStorage(AppConstants.pinBorderOpacityKey) private var pinBorderOpacity: Double = AppConstants.defaultPinBorderOpacityValue
+    @AppStorage(AppConstants.showPinNotificationsKey) private var showPinNotifications: Bool = true
+    @AppStorage(AppConstants.showPinnedNameInMenuBarKey) private var showPinnedNameInMenuBar: Bool = true
+
     @StateObject private var themeManager = ThemeManager.shared
 
     var body: some View {
         generalTabView()
-            .frame(minWidth: 480, minHeight: 400)
+            .frame(minWidth: 560, minHeight: 600)
             .background(Color(NSColor.windowBackgroundColor))
             .preferredColorScheme(themeManager.themeMode.colorScheme)
     }
@@ -17,32 +32,363 @@ struct SettingsView: View {
     private func generalTabView() -> some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
-                headerSection(title: "General Settings", subtitle: "Customize your AlwaysOnTop experience")
-                
+                headerSection(
+                    title: AppConstants.appName,
+                    subtitle: "Customize shortcuts, personal preferences, behavior, and appearance"
+                )
+
                 VStack(spacing: 20) {
-                    startupSection()
                     shortcutsSection()
+                    personalPreferencesSection()
                     behaviorSection()
+                    startupSection()
                     appearanceSection()
                 }
-                
+
                 Spacer(minLength: 20)
             }
             .padding(28)
         }
     }
 
-
     // MARK: - Header Section
     private func headerSection(title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .font(.system(size: 26, weight: .bold, design: .rounded))
                 .foregroundColor(themeManager.accentColor)
-            
+
             Text(subtitle)
-                .font(.system(size: 15, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
                 .foregroundColor(.secondary)
+        }
+    }
+
+    // MARK: - Shortcuts Section
+    private func shortcutsSection() -> some View {
+        settingsCard {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    sectionTitle("Keyboard Shortcuts", icon: "command")
+                    Spacer()
+                    Button(action: {
+                        KeyboardShortcuts.reset(KeyboardShortcuts.Name.allShortcuts)
+                    }) {
+                        Label("Reset Defaults", systemImage: "arrow.counterclockwise")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(themeManager.accentColor)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Reset all shortcuts to their default key combinations")
+                }
+
+                VStack(alignment: .leading, spacing: 14) {
+                    shortcutRow(
+                        title: "Pin / Unpin Active Window",
+                        subtitle: "Immediately toggle pin on the currently focused window",
+                        name: .togglePinActiveWindow
+                    )
+
+                    Divider().background(Color.secondary.opacity(0.2))
+
+                    shortcutRow(
+                        title: "Toggle Floating Overlay (PiP)",
+                        subtitle: "Float a live, non-focus-stealing preview of the active window",
+                        name: .toggleFloatingOverlay
+                    )
+
+                    Divider().background(Color.secondary.opacity(0.2))
+
+                    shortcutRow(
+                        title: "Float Screen Region (Crop)",
+                        subtitle: "Drag a crosshair selection (like ⌘⇧4) to float just that area",
+                        name: .toggleRegionOverlay
+                    )
+
+                    Divider().background(Color.secondary.opacity(0.2))
+
+                    shortcutRow(
+                        title: "Hide / Show Floating Overlays",
+                        subtitle: "Temporarily hide or restore all floating overlays at once",
+                        name: .toggleOverlayVisibility
+                    )
+
+                    Divider().background(Color.secondary.opacity(0.2))
+
+                    shortcutRow(
+                        title: "Open App Picker",
+                        subtitle: "Open the searchable popup to choose an application",
+                        name: .openAppPicker
+                    )
+
+                    Divider().background(Color.secondary.opacity(0.2))
+
+                    shortcutRow(
+                        title: "Unpin All Windows",
+                        subtitle: "Unpin every pinned window and close all floating overlays",
+                        name: .unpinAllWindows
+                    )
+
+                    Divider().background(Color.secondary.opacity(0.2))
+
+                    shortcutRow(
+                        title: "Open Settings",
+                        subtitle: "Open this window anytime (useful when the menu bar icon is hidden)",
+                        name: .openSettings
+                    )
+                }
+            }
+        }
+    }
+
+    private func shortcutRow(title: String, subtitle: String, name: KeyboardShortcuts.Name) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.primary)
+
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+            }
+
+            Spacer()
+
+            KeyboardShortcuts.Recorder("", name: name)
+                .accentColor(themeManager.accentColor)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Set shortcut for \(title)")
+    }
+
+    // MARK: - Personal Preferences Section
+    private func personalPreferencesSection() -> some View {
+        settingsCard {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    sectionTitle("Personal Preferences", icon: "slider.horizontal.3")
+                    Spacer()
+                    Button(action: resetPersonalPreferences) {
+                        Label("Reset Preferences", systemImage: "arrow.counterclockwise")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(themeManager.accentColor)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Restore all personal preferences to their default values")
+                }
+
+                // Default Overlay Opacity
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Default Floating Overlay Opacity")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(.primary)
+                            Text("Initial transparency when floating a new window or cropped region")
+                                .font(.system(size: 12))
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        Text("\(Int(round(defaultOverlayOpacity * 100)))%")
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                            .foregroundColor(themeManager.accentColor)
+                    }
+
+                    Slider(value: $defaultOverlayOpacity, in: 0.25...1.0, step: 0.05)
+                        .accentColor(themeManager.accentColor)
+                }
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                // Default Overlay Corner
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Default Overlay Corner")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(.primary)
+                        Text("Where newly floated window overlays appear on screen")
+                            .font(.system(size: 12))
+                            .foregroundColor(.secondary)
+                    }
+
+                    Spacer()
+
+                    Picker("", selection: $defaultOverlayCorner) {
+                        ForEach(OverlayCorner.allCases) { corner in
+                            Text(corner.rawValue).tag(corner.rawValue)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .frame(width: 140)
+                }
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                // Overlay Frame Rate
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Floating Overlay Frame Rate")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(.primary)
+                        Text("Higher FPS is smoother for video; lower FPS uses less CPU")
+                            .font(.system(size: 12))
+                            .foregroundColor(.secondary)
+                    }
+
+                    Spacer()
+
+                    Picker("", selection: $overlayFrameRate) {
+                        Text("15 fps (Low CPU)").tag(15)
+                        Text("30 fps (Balanced)").tag(30)
+                        Text("60 fps (Smooth)").tag(60)
+                    }
+                    .pickerStyle(.menu)
+                    .frame(width: 155)
+                }
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                // Show Cursor in Floating Overlays
+                preferenceToggleRow(
+                    title: "Show Cursor in Floating Overlays",
+                    subtitle: "Include the mouse pointer inside live PiP and region captures",
+                    isOn: $overlayShowsCursor
+                )
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                // Default Spaces behavior for overlays
+                preferenceToggleRow(
+                    title: "Follow Across All Spaces by Default",
+                    subtitle: "New floating overlays follow you between macOS Desktops (can still be changed per overlay in the menu bar)",
+                    isOn: $overlayFollowsAllSpaces
+                )
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                // Subtle Pin Border Thickness & Opacity
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Pin Border Thickness")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(.primary)
+                            Text("Adjust how thin or visible the light-blue pin outline is")
+                                .font(.system(size: 12))
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        Text(String(format: "%.1f pt", pinBorderWidth))
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                            .foregroundColor(themeManager.accentColor)
+                    }
+
+                    Slider(value: $pinBorderWidth, in: 1.0...3.0, step: 0.25)
+                        .accentColor(themeManager.accentColor)
+                        .disabled(!showPinBorder)
+                        .opacity(showPinBorder ? 1.0 : 0.45)
+
+                    HStack {
+                        Text("Pin Border Opacity")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.primary)
+                        Spacer()
+                        Text("\(Int(round(pinBorderOpacity * 100)))%")
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                            .foregroundColor(themeManager.accentColor)
+                    }
+
+                    Slider(value: $pinBorderOpacity, in: 0.20...0.90, step: 0.05)
+                        .accentColor(themeManager.accentColor)
+                        .disabled(!showPinBorder)
+                        .opacity(showPinBorder ? 1.0 : 0.45)
+                }
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                // Show Pin / Unpin Notification Toast
+                preferenceToggleRow(
+                    title: "Show Pin / Unpin Notification Popup",
+                    subtitle: "Display the brief center-screen confirmation when pinning or unpinning",
+                    isOn: $showPinNotifications
+                )
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                // Show Pinned App Name in Menu Bar
+                preferenceToggleRow(
+                    title: "Show Pinned App Name in Menu Bar",
+                    subtitle: "Display the active app name or pin count next to the menu bar icon",
+                    isOn: $showPinnedNameInMenuBar
+                )
+            }
+        }
+    }
+
+    private func preferenceToggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.primary)
+
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+            }
+
+            Spacer()
+
+            Toggle("", isOn: isOn)
+                .toggleStyle(SwitchToggleStyle())
+                .scaleEffect(0.8)
+                .accentColor(themeManager.accentColor)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+    }
+
+    private func resetPersonalPreferences() {
+        defaultOverlayOpacity = AppConstants.defaultOverlayOpacityValue
+        defaultOverlayCorner = AppConstants.defaultOverlayCornerValue
+        overlayFrameRate = AppConstants.defaultOverlayFrameRateValue
+        overlayShowsCursor = false
+        overlayFollowsAllSpaces = true
+        pinBorderWidth = AppConstants.defaultPinBorderWidthValue
+        pinBorderOpacity = AppConstants.defaultPinBorderOpacityValue
+        showPinNotifications = true
+        showPinnedNameInMenuBar = true
+    }
+
+    // MARK: - Behavior Section
+    private func behaviorSection() -> some View {
+        settingsCard {
+            VStack(alignment: .leading, spacing: 16) {
+                sectionTitle("Behavior", icon: "gearshape.2")
+
+                preferenceToggleRow(
+                    title: "Subtle Pin Border",
+                    subtitle: "Show a very subtle light-blue border around pinned windows",
+                    isOn: $showPinBorder
+                )
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                preferenceToggleRow(
+                    title: "Hide Menu Bar Icon",
+                    subtitle: "Hide the pin icon from the menu bar. Reopen Settings anytime via the Open Settings shortcut or by launching the app again.",
+                    isOn: $hideMenuBarIcon
+                )
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                preferenceToggleRow(
+                    title: "Persist Last Pinned App",
+                    subtitle: "Remember pinned windows after app restart",
+                    isOn: $isAppPersistenceEnabled
+                )
+            }
         }
     }
 
@@ -51,86 +397,26 @@ struct SettingsView: View {
         settingsCard {
             VStack(alignment: .leading, spacing: 16) {
                 sectionTitle("Startup", icon: "power")
-                
+
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Launch at Login")
                             .font(.system(size: 15, weight: .medium))
                             .foregroundColor(.primary)
-                        
-                        Text("Automatically start AlwaysOnTop when you log in")
+
+                        Text("Automatically start \(AppConstants.appName) when you log in")
                             .font(.system(size: 13))
                             .foregroundColor(.secondary)
                     }
-                    
+
                     Spacer()
-                    
+
                     LaunchAtLogin.Toggle()
                         .scaleEffect(0.8)
                         .accentColor(themeManager.accentColor)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("Launch AlwaysOnTop at login")
-            }
-        }
-    }
-
-    // MARK: - Shortcuts Section
-    private func shortcutsSection() -> some View {
-        settingsCard {
-            VStack(alignment: .leading, spacing: 16) {
-                sectionTitle("Keyboard Shortcuts", icon: "command")
-                
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Pin Window Shortcut")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundColor(.primary)
-                            
-                            Text("Quickly pin or unpin the active window")
-                                .font(.system(size: 13))
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        Spacer()
-                        
-                        KeyboardShortcuts.Recorder("", name: .pinAppShortcut)
-                            .accentColor(themeManager.accentColor)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Set shortcut for pinning windows")
-                }
-            }
-        }
-    }
-
-    // MARK: - Behavior Section
-    private func behaviorSection() -> some View {
-        settingsCard {
-            VStack(alignment: .leading, spacing: 16) {
-                sectionTitle("Behavior", icon: "gearshape.2")
-                
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Persist Last Pinned App")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(.primary)
-                        
-                        Text("Remember pinned windows after app restart")
-                            .font(.system(size: 13))
-                            .foregroundColor(.secondary)
-                    }
-                    
-                    Spacer()
-                    
-                    Toggle("", isOn: $isAppPersistenceEnabled)
-                        .toggleStyle(SwitchToggleStyle())
-                        .scaleEffect(0.8)
-                        .accentColor(themeManager.accentColor)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Persist last pinned app after restart")
+                .accessibilityLabel("Launch \(AppConstants.appName) at login")
             }
         }
     }
@@ -140,13 +426,12 @@ struct SettingsView: View {
         settingsCard {
             VStack(alignment: .leading, spacing: 20) {
                 sectionTitle("Appearance", icon: "paintbrush")
-                
-                // Theme Mode
+
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Theme Mode")
                         .font(.system(size: 15, weight: .medium))
                         .foregroundColor(.primary)
-                    
+
                     HStack(spacing: 12) {
                         ForEach(ThemeMode.allCases, id: \.rawValue) { mode in
                             themeButton(mode: mode)
@@ -155,11 +440,10 @@ struct SettingsView: View {
                     }
                     .accessibilityLabel("Select theme mode")
                 }
-                
+
                 Divider()
                     .background(Color.secondary.opacity(0.3))
-                
-                // Accent Color
+
                 accentColorSection()
             }
         }
@@ -175,7 +459,7 @@ struct SettingsView: View {
             HStack(spacing: 6) {
                 Image(systemName: themeIcon(for: mode))
                     .font(.system(size: 12, weight: .medium))
-                
+
                 Text(mode.rawValue)
                     .font(.system(size: 13, weight: .medium))
             }
@@ -201,7 +485,7 @@ struct SettingsView: View {
             Text("Accent Color")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundColor(.primary)
-            
+
             LazyVGrid(
                 columns: Array(repeating: GridItem(.fixed(36), spacing: 10), count: 6),
                 spacing: 10
@@ -255,7 +539,7 @@ struct SettingsView: View {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .medium))
                 .foregroundColor(themeManager.accentColor)
-            
+
             Text(title)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundColor(.primary)
@@ -272,13 +556,6 @@ struct SettingsView: View {
         default:
             return "circle.lefthalf.filled"
         }
-    }
-
-    private func getAppVersion() -> String {
-        if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
-            return version
-        }
-        return "Unknown"
     }
 }
 

@@ -5,9 +5,11 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>This app needs to control other applications.</string>
+	<string>AlwaysOnTop (reworked) uses system events to manage pinned windows.</string>
 	<key>NSAccessibilityUsageDescription</key>
-	<string>This app needs Accessibility permissions to manage windows.</string>
+	<string>AlwaysOnTop (reworked) needs Accessibility permissions to detect and pin active windows.</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>AlwaysOnTop (reworked) needs Screen Recording permissions to render live floating Picture-in-Picture window overlays.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

@@ -1,0 +1,51 @@
+name: Build macOS DMG
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-dmg:
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build AlwaysOnTop (reworked)
+        run: |
+          xcodebuild \
+            -project AlwaysOnTop.xcodeproj \
+            -scheme AlwaysOnTop \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            clean build
+
+      - name: Ad-hoc sign app bundle
+        run: |
+          APP_PATH="build/Build/Products/Release/AlwaysOnTop.app"
+          codesign --force --deep --sign - "$APP_PATH"
+
+      - name: Package DMG
+        run: |
+          mkdir -p dmg_staging
+          cp -R "build/Build/Products/Release/AlwaysOnTop.app" "dmg_staging/AlwaysOnTop (reworked).app"
+          ln -s /Applications dmg_staging/Applications
+          hdiutil create \
+            -volname "AlwaysOnTop (reworked)" \
+            -srcfolder dmg_staging \
+            -ov \
+            -format UDZO \
+            "AlwaysOnTop-reworked.dmg"
+
+      - name: Upload DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlwaysOnTop-reworked-dmg
+          path: AlwaysOnTop-reworked.dmg
+          if-no-files-found: error
