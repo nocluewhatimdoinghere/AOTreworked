@@ -23,6 +23,9 @@
 		82B73EA12DEAF10000920F32 /* PinBorderOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73EA02DEAF10000920F32 /* PinBorderOverlay.swift */; };
 		82B73EA32DEAF10000920F32 /* FloatingOverlayManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73EA22DEAF10000920F32 /* FloatingOverlayManager.swift */; };
 		82B73EA52DEAF10000920F32 /* RegionSelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73EA42DEAF10000920F32 /* RegionSelectionOverlay.swift */; };
+		82B73EA72DEAF10000920F32 /* CaptureSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73EA62DEAF10000920F32 /* CaptureSupport.swift */; };
+		82B73EA92DEAF10000920F32 /* PinnedWindowMirror.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73EA82DEAF10000920F32 /* PinnedWindowMirror.swift */; };
+		82B73EAB2DEAF10000920F32 /* AppViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B73EAA2DEAF10000920F32 /* AppViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -62,6 +65,9 @@
 		82B73EA02DEAF10000920F32 /* PinBorderOverlay.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PinBorderOverlay.swift; sourceTree = "<group>"; };
 		82B73EA22DEAF10000920F32 /* FloatingOverlayManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FloatingOverlayManager.swift; sourceTree = "<group>"; };
 		82B73EA42DEAF10000920F32 /* RegionSelectionOverlay.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RegionSelectionOverlay.swift; sourceTree = "<group>"; };
+		82B73EA62DEAF10000920F32 /* CaptureSupport.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CaptureSupport.swift; sourceTree = "<group>"; };
+		82B73EA82DEAF10000920F32 /* PinnedWindowMirror.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PinnedWindowMirror.swift; sourceTree = "<group>"; };
+		82B73EAA2DEAF10000920F32 /* AppViews.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,6 +115,9 @@
 				82B73EA02DEAF10000920F32 /* PinBorderOverlay.swift */,
 				82B73EA22DEAF10000920F32 /* FloatingOverlayManager.swift */,
 				82B73EA42DEAF10000920F32 /* RegionSelectionOverlay.swift */,
+				82B73EA62DEAF10000920F32 /* CaptureSupport.swift */,
+				82B73EA82DEAF10000920F32 /* PinnedWindowMirror.swift */,
+				82B73EAA2DEAF10000920F32 /* AppViews.swift */,
 			);
 			path = Main;
 			sourceTree = "<group>";
@@ -319,6 +328,9 @@
 				82B73EA12DEAF10000920F32 /* PinBorderOverlay.swift in Sources */,
 				82B73EA32DEAF10000920F32 /* FloatingOverlayManager.swift in Sources */,
 				82B73EA52DEAF10000920F32 /* RegionSelectionOverlay.swift in Sources */,
+				82B73EA72DEAF10000920F32 /* CaptureSupport.swift in Sources */,
+				82B73EA92DEAF10000920F32 /* PinnedWindowMirror.swift in Sources */,
+				82B73EAB2DEAF10000920F32 /* AppViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

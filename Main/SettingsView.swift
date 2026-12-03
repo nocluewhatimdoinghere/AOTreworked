@@ -85,7 +85,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     shortcutRow(
                         title: "Pin / Unpin Active Window",
-                        subtitle: "Immediately toggle pin on the currently focused window",
+                        subtitle: "Keep the focused window floating above other apps (requires Accessibility + Screen Recording)",
                         name: .togglePinActiveWindow
                     )
 
@@ -93,15 +93,15 @@ struct SettingsView: View {
 
                     shortcutRow(
                         title: "Toggle Floating Overlay (PiP)",
-                        subtitle: "Float a live, non-focus-stealing preview of the active window",
+                        subtitle: "Float a scrollable, resizable live preview of the active window",
                         name: .toggleFloatingOverlay
                     )
 
                     Divider().background(Color.secondary.opacity(0.2))
 
                     shortcutRow(
-                        title: "Float Screen Region (Crop)",
-                        subtitle: "Drag a crosshair selection (like ⌘⇧4) to float just that area",
+                        title: "Float App Region (Crop)",
+                        subtitle: "Drag a crosshair selection (like ⌘⇧4) to float that region of the app window",
                         name: .toggleRegionOverlay
                     )
 
