@@ -39,7 +39,7 @@ final class PinBorderOverlay {
     private let panel: NSPanel
     private let borderPadding: CGFloat = 2.0
 
-    init(frame: NSRect) {
+    init(frame: NSRect, followsAllSpaces: Bool = true) {
         let paddedFrame = frame.insetBy(dx: -borderPadding, dy: -borderPadding)
         let panel = NSPanel(
             contentRect: paddedFrame,
@@ -54,13 +54,21 @@ final class PinBorderOverlay {
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.collectionBehavior = followsAllSpaces
+            ? [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            : [.fullScreenAuxiliary, .stationary, .ignoresCycle]
 
         let borderView = SubtlePinBorderView(frame: NSRect(origin: .zero, size: paddedFrame.size))
         borderView.autoresizingMask = [.width, .height]
         panel.contentView = borderView
 
         self.panel = panel
+    }
+
+    func setFollowsAllSpaces(_ follow: Bool) {
+        panel.collectionBehavior = follow
+            ? [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            : [.fullScreenAuxiliary, .stationary, .ignoresCycle]
     }
 
     func show() {

@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(AppConstants.hideMenuBarIconKey) private var hideMenuBarIcon: Bool = false
 
     // Personal preferences
+    @AppStorage(AppConstants.defaultPinnedOpacityKey) private var defaultPinnedOpacity: Double = AppConstants.defaultPinnedOpacityValue
     @AppStorage(AppConstants.defaultOverlayOpacityKey) private var defaultOverlayOpacity: Double = AppConstants.defaultOverlayOpacityValue
     @AppStorage(AppConstants.defaultOverlayCornerKey) private var defaultOverlayCorner: String = AppConstants.defaultOverlayCornerValue
     @AppStorage(AppConstants.overlayFrameRateKey) private var overlayFrameRate: Int = AppConstants.defaultOverlayFrameRateValue
@@ -178,14 +179,37 @@ struct SettingsView: View {
                     .help("Restore all personal preferences to their default values")
                 }
 
-                // Default Overlay Opacity
+                // Default Pinned Window Opacity (3% - 100%)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Pinned Window Opacity (Default)")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(.primary)
+                            Text("Standard opacity for pinned windows (3%–100%). Also updates active pins; adjust individually in the menu bar")
+                                .font(.system(size: 12))
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        Text("\(Int(round(defaultPinnedOpacity * 100)))%")
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                            .foregroundColor(themeManager.accentColor)
+                    }
+
+                    Slider(value: $defaultPinnedOpacity, in: AppConstants.minWindowOpacityValue...1.0, step: 0.01)
+                        .accentColor(themeManager.accentColor)
+                }
+
+                Divider().background(Color.secondary.opacity(0.2))
+
+                // Default Overlay Opacity (3% - 100%)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Default Floating Overlay Opacity")
                                 .font(.system(size: 14, weight: .medium))
                                 .foregroundColor(.primary)
-                            Text("Initial transparency when floating a new window or cropped region")
+                            Text("Initial transparency when floating a new window or cropped region (3%–100%)")
                                 .font(.system(size: 12))
                                 .foregroundColor(.secondary)
                         }
@@ -195,7 +219,7 @@ struct SettingsView: View {
                             .foregroundColor(themeManager.accentColor)
                     }
 
-                    Slider(value: $defaultOverlayOpacity, in: 0.25...1.0, step: 0.05)
+                    Slider(value: $defaultOverlayOpacity, in: AppConstants.minWindowOpacityValue...1.0, step: 0.01)
                         .accentColor(themeManager.accentColor)
                 }
 
@@ -258,10 +282,10 @@ struct SettingsView: View {
 
                 Divider().background(Color.secondary.opacity(0.2))
 
-                // Default Spaces behavior for overlays
+                // Default Spaces behavior for pinned windows & overlays
                 preferenceToggleRow(
                     title: "Follow Across All Spaces by Default",
-                    subtitle: "New floating overlays follow you between macOS Desktops (can still be changed per overlay in the menu bar)",
+                    subtitle: "Pinned windows and floating overlays follow you between macOS Desktops (can still be toggled individually in the menu bar)",
                     isOn: $overlayFollowsAllSpaces
                 )
 
@@ -350,6 +374,7 @@ struct SettingsView: View {
     }
 
     private func resetPersonalPreferences() {
+        defaultPinnedOpacity = AppConstants.defaultPinnedOpacityValue
         defaultOverlayOpacity = AppConstants.defaultOverlayOpacityValue
         defaultOverlayCorner = AppConstants.defaultOverlayCornerValue
         overlayFrameRate = AppConstants.defaultOverlayFrameRateValue

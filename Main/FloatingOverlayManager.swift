@@ -33,7 +33,7 @@ private struct OverlayToolbarView: View {
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.8))
 
-            Slider(value: $state.opacity, in: 0.25...1.0) { _ in }
+            Slider(value: $state.opacity, in: AppConstants.minWindowOpacityValue...1.0) { _ in }
                 .frame(width: 62)
                 .controlSize(.mini)
                 .onChange(of: state.opacity) { newValue in
@@ -270,7 +270,7 @@ final class FloatingOverlaySession {
         let defaults = UserDefaults.standard
         let defaultSpaces = defaults.object(forKey: AppConstants.overlayFollowsAllSpacesKey) as? Bool ?? true
         let storedOpacity = defaults.double(forKey: AppConstants.defaultOverlayOpacityKey)
-        let defaultOpacity = (storedOpacity >= 0.25 && storedOpacity <= 1.0) ? storedOpacity : AppConstants.defaultOverlayOpacityValue
+        let defaultOpacity = (storedOpacity >= AppConstants.minWindowOpacityValue && storedOpacity <= 1.0) ? storedOpacity : AppConstants.defaultOverlayOpacityValue
         let cornerRaw = defaults.string(forKey: AppConstants.defaultOverlayCornerKey) ?? AppConstants.defaultOverlayCornerValue
         let corner = OverlayCorner(rawValue: cornerRaw) ?? .topRight
 
@@ -315,7 +315,7 @@ final class FloatingOverlaySession {
         let defaults = UserDefaults.standard
         let defaultSpaces = defaults.object(forKey: AppConstants.overlayFollowsAllSpacesKey) as? Bool ?? true
         let storedOpacity = defaults.double(forKey: AppConstants.defaultOverlayOpacityKey)
-        let defaultOpacity = (storedOpacity >= 0.25 && storedOpacity <= 1.0) ? storedOpacity : AppConstants.defaultOverlayOpacityValue
+        let defaultOpacity = (storedOpacity >= AppConstants.minWindowOpacityValue && storedOpacity <= 1.0) ? storedOpacity : AppConstants.defaultOverlayOpacityValue
 
         let winW = max(windowInfo.bounds.width, 1)
         let winH = max(windowInfo.bounds.height, 1)
@@ -369,7 +369,7 @@ final class FloatingOverlaySession {
         let defaults = UserDefaults.standard
         let defaultSpaces = defaults.object(forKey: AppConstants.overlayFollowsAllSpacesKey) as? Bool ?? true
         let storedOpacity = defaults.double(forKey: AppConstants.defaultOverlayOpacityKey)
-        let defaultOpacity = (storedOpacity >= 0.25 && storedOpacity <= 1.0) ? storedOpacity : AppConstants.defaultOverlayOpacityValue
+        let defaultOpacity = (storedOpacity >= AppConstants.minWindowOpacityValue && storedOpacity <= 1.0) ? storedOpacity : AppConstants.defaultOverlayOpacityValue
 
         let globalCG = WindowGeometry.cgRect(fromCocoa: region.cocoaScreenRect)
         self.source = .display(
@@ -700,6 +700,15 @@ final class FloatingOverlaySession {
             self.panel.collectionBehavior = behavior
             self.ghostControlsPanel?.collectionBehavior = behavior
             self.onStateChanged?()
+        }
+    }
+
+    func setOpacity(_ alpha: Double) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, !self.isStopped else { return }
+            let clamped = max(AppConstants.minWindowOpacityValue, min(alpha, 1.0))
+            self.state.opacity = clamped
+            self.panel.alphaValue = clamped
         }
     }
 
@@ -1045,6 +1054,11 @@ final class FloatingOverlayManager {
     func toggleFollowsAllSpaces(for id: UUID) {
         guard let session = sessions.first(where: { $0.id == id }) else { return }
         session.setFollowsAllSpaces(!session.followsAllSpaces)
+    }
+
+    func setOpacity(_ alpha: Double, for id: UUID) {
+        guard let session = sessions.first(where: { $0.id == id }) else { return }
+        session.setOpacity(alpha)
     }
 
     func closeOverlay(id: UUID) {

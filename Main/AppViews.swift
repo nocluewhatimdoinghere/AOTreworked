@@ -457,3 +457,73 @@ struct VisualEffectView: NSViewRepresentable {
         nsView.blendingMode = blendingMode
     }
 }
+
+// MARK: - Menu Bar Opacity Slider View
+final class MenuOpacitySliderView: NSView {
+    private let titleLabel: NSTextField
+    private let slider: NSSlider
+    private let valueLabel: NSTextField
+    private let onChange: (Double) -> Void
+
+    init(initialOpacity: Double, onChange: @escaping (Double) -> Void) {
+        let clamped = max(AppConstants.minWindowOpacityValue, min(initialOpacity, 1.0))
+        self.onChange = onChange
+
+        self.titleLabel = NSTextField(labelWithString: "Opacity")
+        self.titleLabel.font = NSFont.menuFont(ofSize: 13)
+        self.titleLabel.textColor = .labelColor
+
+        self.slider = NSSlider(
+            value: clamped,
+            minValue: AppConstants.minWindowOpacityValue,
+            maxValue: 1.0,
+            target: nil,
+            action: nil
+        )
+        self.slider.isContinuous = true
+        self.slider.controlSize = .small
+
+        self.valueLabel = NSTextField(labelWithString: "\(Int(round(clamped * 100)))%")
+        self.valueLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        self.valueLabel.textColor = .secondaryLabelColor
+        self.valueLabel.alignment = .right
+
+        super.init(frame: NSRect(x: 0, y: 0, width: 244, height: 32))
+
+        self.slider.target = self
+        self.slider.action = #selector(sliderValueChanged(_:))
+
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        slider.translatesAutoresizingMaskIntoConstraints = false
+        valueLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        addSubview(titleLabel)
+        addSubview(slider)
+        addSubview(valueLabel)
+
+        NSLayoutConstraint.activate([
+            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            titleLabel.widthAnchor.constraint(equalToConstant: 52),
+
+            slider.leadingAnchor.constraint(equalTo: titleLabel.trailingAnchor, constant: 6),
+            slider.centerYAnchor.constraint(equalTo: centerYAnchor),
+
+            valueLabel.leadingAnchor.constraint(equalTo: slider.trailingAnchor, constant: 8),
+            valueLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            valueLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            valueLabel.widthAnchor.constraint(equalToConstant: 36)
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func sliderValueChanged(_ sender: NSSlider) {
+        let clamped = max(AppConstants.minWindowOpacityValue, min(sender.doubleValue, 1.0))
+        valueLabel.stringValue = "\(Int(round(clamped * 100)))%"
+        onChange(clamped)
+    }
+}
+

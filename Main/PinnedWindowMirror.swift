@@ -20,11 +20,18 @@ final class PinnedWindowMirror {
 
     var isVisible: Bool { panel.isVisible }
 
-    init(windowID: CGWindowID, pid: pid_t, cgFrame: CGRect) {
+    init(
+        windowID: CGWindowID,
+        pid: pid_t,
+        cgFrame: CGRect,
+        followsAllSpaces: Bool = true,
+        opacity: Double = AppConstants.defaultPinnedOpacityValue
+    ) {
         self.windowID = windowID
         self.pid = pid
         self.currentCGFrame = cgFrame
 
+        let clampedOpacity = max(AppConstants.minWindowOpacityValue, min(opacity, 1.0))
         let cocoaFrame = WindowGeometry.cocoaRect(fromCG: cgFrame)
         let panel = NSPanel(
             contentRect: cocoaFrame,
@@ -36,10 +43,13 @@ final class PinnedWindowMirror {
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = true
+        panel.alphaValue = clampedOpacity
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.ignoresMouseEvents = false
-        panel.collectionBehavior = [.fullScreenAuxiliary, .ignoresCycle]
+        panel.collectionBehavior = followsAllSpaces
+            ? [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+            : [.fullScreenAuxiliary, .ignoresCycle]
 
         let videoView = LiveVideoView(
             frame: NSRect(origin: .zero, size: cocoaFrame.size),
@@ -121,6 +131,19 @@ final class PinnedWindowMirror {
             )
             captureStream?.updatePixelSize(pixelSize)
         }
+    }
+
+    func setFollowsAllSpaces(_ follow: Bool) {
+        guard !isStopped else { return }
+        panel.collectionBehavior = follow
+            ? [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+            : [.fullScreenAuxiliary, .ignoresCycle]
+    }
+
+    func setOpacity(_ alpha: Double) {
+        guard !isStopped else { return }
+        let clamped = max(AppConstants.minWindowOpacityValue, min(alpha, 1.0))
+        panel.alphaValue = clamped
     }
 
     func show() {

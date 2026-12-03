@@ -20,6 +20,7 @@ enum AppConstants {
     static let lastPinnedAppBundleIDKey = "lastPinnedAppBundleID"
 
     // Personal preference keys
+    static let defaultPinnedOpacityKey = "defaultPinnedOpacity"
     static let defaultOverlayOpacityKey = "defaultOverlayOpacity"
     static let defaultOverlayCornerKey = "defaultOverlayCorner"
     static let overlayFrameRateKey = "overlayFrameRate"
@@ -31,6 +32,8 @@ enum AppConstants {
     static let showPinnedNameInMenuBarKey = "showPinnedNameInMenuBar"
 
     // Default values
+    static let minWindowOpacityValue: Double = 0.03
+    static let defaultPinnedOpacityValue: Double = 1.0
     static let defaultOverlayOpacityValue: Double = 1.0
     static let defaultOverlayCornerValue: String = OverlayCorner.topRight.rawValue
     static let defaultOverlayFrameRateValue: Int = 30
@@ -42,6 +45,7 @@ enum AppConstants {
             showPinBorderKey: true,
             hideMenuBarIconKey: false,
             isAppPersistenceEnabledKey: false,
+            defaultPinnedOpacityKey: defaultPinnedOpacityValue,
             defaultOverlayOpacityKey: defaultOverlayOpacityValue,
             defaultOverlayCornerKey: defaultOverlayCornerValue,
             overlayFrameRateKey: defaultOverlayFrameRateValue,

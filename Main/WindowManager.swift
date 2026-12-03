@@ -16,6 +16,8 @@ final class PinnedWindow {
     let axWindow: AXUIElement
     let mirror: PinnedWindowMirror
     var borderOverlay: PinBorderOverlay?
+    var followsAllSpaces: Bool
+    var opacity: Double
 
     init(
         pid: pid_t,
@@ -25,7 +27,9 @@ final class PinnedWindow {
         windowTitle: String,
         axWindow: AXUIElement,
         mirror: PinnedWindowMirror,
-        borderOverlay: PinBorderOverlay?
+        borderOverlay: PinBorderOverlay?,
+        followsAllSpaces: Bool,
+        opacity: Double
     ) {
         self.pid = pid
         self.windowID = windowID
@@ -35,6 +39,8 @@ final class PinnedWindow {
         self.axWindow = axWindow
         self.mirror = mirror
         self.borderOverlay = borderOverlay
+        self.followsAllSpaces = followsAllSpaces
+        self.opacity = opacity
     }
 
     var displayName: String {
@@ -45,7 +51,7 @@ final class PinnedWindow {
     }
 }
 
-class WindowManager {
+class WindowManager: NSObject, NSMenuDelegate {
     var runningApps: [NSRunningApplication] = []
     var selectedAppName: String?
     var statusText: String = "Ready — press shortcut to pin active window"
@@ -68,6 +74,8 @@ class WindowManager {
     private let themeManager = ThemeManager.shared
     private var workspaceObservers: [NSObjectProtocol] = []
     private var defaultsObserver: NSObjectProtocol?
+    private var isMenuOpen: Bool = false
+    private var lastDefaultPinnedOpacity: Double = AppConstants.defaultPinnedOpacityValue
 
     private var showPinBorder: Bool {
         defaults.bool(forKey: AppConstants.showPinBorderKey)
@@ -85,12 +93,26 @@ class WindowManager {
         defaults.bool(forKey: AppConstants.showPinnedNameInMenuBarKey)
     }
 
+    private var defaultPinnedOpacity: Double {
+        let stored = defaults.double(forKey: AppConstants.defaultPinnedOpacityKey)
+        if stored >= AppConstants.minWindowOpacityValue && stored <= 1.0 {
+            return stored
+        }
+        return AppConstants.defaultPinnedOpacityValue
+    }
+
+    private var defaultFollowsAllSpaces: Bool {
+        defaults.object(forKey: AppConstants.overlayFollowsAllSpacesKey) as? Bool ?? true
+    }
+
     private var hasActivePinsOrOverlays: Bool {
         !pinnedWindows.isEmpty || !floatingOverlayManager.sessions.isEmpty
     }
 
-    init() {
+    override init() {
+        super.init()
         AppConstants.registerDefaults(in: defaults)
+        lastDefaultPinnedOpacity = defaultPinnedOpacity
 
         floatingOverlayManager.onOverlaysChanged = { [weak self] in
             self?.updateStatusBarItem()
@@ -424,10 +446,18 @@ class WindowManager {
                     return
                 }
 
-                let (mirror, stream) = await MainActor.run { () -> (PinnedWindowMirror, WindowCaptureStream) in
-                    let m = PinnedWindowMirror(windowID: windowID, pid: pid, cgFrame: cgFrame)
+                let (mirror, stream, initialFollowsSpaces, initialOpacity) = await MainActor.run { () -> (PinnedWindowMirror, WindowCaptureStream, Bool, Double) in
+                    let followSpaces = self.defaultFollowsAllSpaces
+                    let opacity = self.defaultPinnedOpacity
+                    let m = PinnedWindowMirror(
+                        windowID: windowID,
+                        pid: pid,
+                        cgFrame: cgFrame,
+                        followsAllSpaces: followSpaces,
+                        opacity: opacity
+                    )
                     let s = m.prepareCapture(scWindow: scWindow)
-                    return (m, s)
+                    return (m, s, followSpaces, opacity)
                 }
                 createdMirror = mirror
 
@@ -443,7 +473,10 @@ class WindowManager {
 
                     var borderOverlay: PinBorderOverlay?
                     if self.showPinBorder {
-                        let overlay = PinBorderOverlay(frame: WindowGeometry.cocoaRect(fromCG: cgFrame))
+                        let overlay = PinBorderOverlay(
+                            frame: WindowGeometry.cocoaRect(fromCG: cgFrame),
+                            followsAllSpaces: initialFollowsSpaces
+                        )
                         borderOverlay = overlay
                     }
 
@@ -455,7 +488,9 @@ class WindowManager {
                         windowTitle: title,
                         axWindow: axWindow,
                         mirror: mirror,
-                        borderOverlay: borderOverlay
+                        borderOverlay: borderOverlay,
+                        followsAllSpaces: initialFollowsSpaces,
+                        opacity: initialOpacity
                     )
 
                     mirror.onClick = { [weak self, weak pinned] in
@@ -579,7 +614,8 @@ class WindowManager {
     /// Synchronizes a single pinned window's mirror position, visibility, and subtle border.
     /// Returns `false` if the underlying window no longer exists.
     private func updatePresentation(for pinned: PinnedWindow) -> Bool {
-        guard let cgFrame = WindowGeometry.axFrame(of: pinned.axWindow) else {
+        let windowInfo = WindowGeometry.info(for: pinned.windowID)
+        guard let cgFrame = WindowGeometry.axFrame(of: pinned.axWindow) ?? windowInfo?.bounds else {
             return false
         }
 
@@ -588,24 +624,31 @@ class WindowManager {
         }
 
         let minimized = WindowGeometry.isMinimized(pinned.axWindow)
-        let onScreen = WindowGeometry.isOnScreen(pinned.windowID)
+        let onScreen = windowInfo?.isOnScreen ?? false
         let cocoaFrame = WindowGeometry.cocoaRect(fromCG: cgFrame)
         let bordersEnabled = showPinBorder
 
         pinned.mirror.update(cgFrame: cgFrame)
 
-        if minimized || !onScreen {
+        if minimized {
             pinned.mirror.hide()
             pinned.borderOverlay?.hide()
             return true
         }
 
-        let isFocused = isPinnedWindowFocused(pinned)
-        if isFocused {
-            // The user is actively using this window — hide the mirror so they interact directly with the real window.
+        // If the real window is on another Space, keep showing the floating mirror when `followsAllSpaces` is enabled.
+        if !onScreen && !pinned.followsAllSpaces {
+            pinned.mirror.hide()
+            pinned.borderOverlay?.hide()
+            return true
+        }
+
+        let isFocusedOnCurrentSpace = onScreen && isPinnedWindowFocused(pinned)
+        if isFocusedOnCurrentSpace && !isMenuOpen {
+            // The user is actively using this window on the current Space — hide the mirror so they interact directly with the real window.
             pinned.mirror.hide()
         } else {
-            // Another app/window is in front — show the live floating mirror on top of everything.
+            // Another app/window is in front, or we are on another Space — show the live floating mirror on top of everything.
             pinned.mirror.show()
         }
 
@@ -613,7 +656,7 @@ class WindowManager {
             if let overlay = pinned.borderOverlay {
                 overlay.updateFrame(cocoaFrame)
             } else {
-                let overlay = PinBorderOverlay(frame: cocoaFrame)
+                let overlay = PinBorderOverlay(frame: cocoaFrame, followsAllSpaces: pinned.followsAllSpaces)
                 overlay.show()
                 pinned.borderOverlay = overlay
             }
@@ -644,19 +687,46 @@ class WindowManager {
         return false
     }
 
+    private func setPinnedWindowOpacity(id: UUID, opacity: Double) {
+        guard let pinned = pinnedWindows.first(where: { $0.id == id }) else { return }
+        let clamped = max(AppConstants.minWindowOpacityValue, min(opacity, 1.0))
+        pinned.opacity = clamped
+        pinned.mirror.setOpacity(clamped)
+        if isMenuOpen && !WindowGeometry.isMinimized(pinned.axWindow) {
+            pinned.mirror.show()
+        }
+    }
+
+    private func resetPinnedWindowOpacity(id: UUID) {
+        let targetOpacity = defaultPinnedOpacity
+        setPinnedWindowOpacity(id: id, opacity: targetOpacity)
+        updateMenuItems()
+    }
+
+    private func togglePinnedWindowSpaces(id: UUID) {
+        guard let pinned = pinnedWindows.first(where: { $0.id == id }) else { return }
+        pinned.followsAllSpaces.toggle()
+        pinned.mirror.setFollowsAllSpaces(pinned.followsAllSpaces)
+        pinned.borderOverlay?.setFollowsAllSpaces(pinned.followsAllSpaces)
+        _ = updatePresentation(for: pinned)
+        updateMenuItems()
+    }
+
     private func refreshBorderVisibility() {
         let enabled = showPinBorder
         for pinned in pinnedWindows {
             if enabled {
-                if let cgFrame = WindowGeometry.axFrame(of: pinned.axWindow),
+                let windowInfo = WindowGeometry.info(for: pinned.windowID)
+                let onScreen = windowInfo?.isOnScreen ?? false
+                if let cgFrame = WindowGeometry.axFrame(of: pinned.axWindow) ?? windowInfo?.bounds,
                    !WindowGeometry.isMinimized(pinned.axWindow),
-                   WindowGeometry.isOnScreen(pinned.windowID) {
+                   (onScreen || pinned.followsAllSpaces) {
                     let cocoaFrame = WindowGeometry.cocoaRect(fromCG: cgFrame)
                     if let overlay = pinned.borderOverlay {
                         overlay.updateFrame(cocoaFrame)
                         overlay.refreshStyle()
                     } else {
-                        let overlay = PinBorderOverlay(frame: cocoaFrame)
+                        let overlay = PinBorderOverlay(frame: cocoaFrame, followsAllSpaces: pinned.followsAllSpaces)
                         overlay.show()
                         pinned.borderOverlay = overlay
                     }
@@ -917,6 +987,8 @@ class WindowManager {
         guard let statusItem = statusItem else { return }
         let menu = NSMenu()
 
+        menu.delegate = self
+
         // Quick Actions
         let pinActiveItem = NSMenuItem(
             title: "Pin / Unpin Active Window",
@@ -979,15 +1051,56 @@ class WindowManager {
             menu.addItem(headerItem)
 
             for pinned in pinnedWindows {
-                let item = NSMenuItem(
-                    title: "Unpin: \(pinned.displayName)",
+                let pinnedItem = NSMenuItem(
+                    title: "Pinned: \(pinned.displayName)",
+                    action: nil,
+                    keyEquivalent: ""
+                )
+                pinnedItem.image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: "Pinned Window")
+
+                let submenu = NSMenu()
+
+                let opacityItem = NSMenuItem()
+                opacityItem.view = MenuOpacitySliderView(initialOpacity: pinned.opacity) { [weak self, id = pinned.id] newOpacity in
+                    self?.setPinnedWindowOpacity(id: id, opacity: newOpacity)
+                }
+                submenu.addItem(opacityItem)
+
+                let resetOpacityItem = NSMenuItem(
+                    title: "Reset Opacity to Default (\(Int(round(defaultPinnedOpacity * 100)))%)",
+                    action: #selector(handleResetPinnedWindowOpacity(_:)),
+                    keyEquivalent: ""
+                )
+                resetOpacityItem.target = self
+                resetOpacityItem.representedObject = pinned.id
+                submenu.addItem(resetOpacityItem)
+
+                submenu.addItem(.separator())
+
+                let spacesItem = NSMenuItem(
+                    title: "Follow Across All Spaces",
+                    action: #selector(handleTogglePinnedWindowSpaces(_:)),
+                    keyEquivalent: ""
+                )
+                spacesItem.target = self
+                spacesItem.representedObject = pinned.id
+                spacesItem.state = pinned.followsAllSpaces ? .on : .off
+                submenu.addItem(spacesItem)
+
+                submenu.addItem(.separator())
+
+                let unpinItem = NSMenuItem(
+                    title: "Unpin Window",
                     action: #selector(handleUnpinSpecificWindow(_:)),
                     keyEquivalent: ""
                 )
-                item.target = self
-                item.representedObject = pinned.id
-                item.image = NSImage(systemSymbolName: "pin.slash", accessibilityDescription: "Unpin Window")
-                menu.addItem(item)
+                unpinItem.target = self
+                unpinItem.representedObject = pinned.id
+                unpinItem.image = NSImage(systemSymbolName: "pin.slash", accessibilityDescription: "Unpin Window")
+                submenu.addItem(unpinItem)
+
+                pinnedItem.submenu = submenu
+                menu.addItem(pinnedItem)
             }
 
             for session in floatingOverlayManager.sessions {
@@ -1002,6 +1115,14 @@ class WindowManager {
                 )
 
                 let submenu = NSMenu()
+
+                let opacityItem = NSMenuItem()
+                opacityItem.view = MenuOpacitySliderView(initialOpacity: session.state.opacity) { [weak self, id = session.id] newOpacity in
+                    self?.floatingOverlayManager.setOpacity(newOpacity, for: id)
+                }
+                submenu.addItem(opacityItem)
+
+                submenu.addItem(.separator())
 
                 let spacesItem = NSMenuItem(
                     title: "Follow Across All Spaces",
@@ -1182,6 +1303,26 @@ class WindowManager {
         unpinWindow(id: id, showHUD: true)
     }
 
+    @objc private func handleResetPinnedWindowOpacity(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? UUID else { return }
+        resetPinnedWindowOpacity(id: id)
+    }
+
+    @objc private func handleTogglePinnedWindowSpaces(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? UUID else { return }
+        togglePinnedWindowSpaces(id: id)
+    }
+
+    // MARK: - NSMenuDelegate
+    func menuWillOpen(_ menu: NSMenu) {
+        isMenuOpen = true
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        isMenuOpen = false
+        maintainPinnedWindows()
+    }
+
     @objc private func handleToggleOverlaySpaces(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? UUID else { return }
         floatingOverlayManager.toggleFollowsAllSpaces(for: id)
@@ -1262,7 +1403,17 @@ class WindowManager {
             self.maintainPinnedWindows()
         }
 
-        workspaceObservers = [launchObserver, terminateObserver, activateObserver]
+        // Immediately sync pinned window mirrors when switching macOS Spaces
+        let spaceObserver = center.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self = self, !self.pinnedWindows.isEmpty else { return }
+            self.maintainPinnedWindows()
+        }
+
+        workspaceObservers = [launchObserver, terminateObserver, activateObserver, spaceObserver]
     }
 
     private func setupDefaultsObserver() {
@@ -1272,6 +1423,17 @@ class WindowManager {
             queue: .main
         ) { [weak self] _ in
             guard let self = self else { return }
+            let currentDefaultOpacity = self.defaultPinnedOpacity
+            if abs(currentDefaultOpacity - self.lastDefaultPinnedOpacity) > 0.001 {
+                self.lastDefaultPinnedOpacity = currentDefaultOpacity
+                for pinned in self.pinnedWindows {
+                    pinned.opacity = currentDefaultOpacity
+                    pinned.mirror.setOpacity(currentDefaultOpacity)
+                }
+                if !self.isMenuOpen {
+                    self.updateMenuItems()
+                }
+            }
             self.refreshBorderVisibility()
             self.updateStatusBarItem()
         }
